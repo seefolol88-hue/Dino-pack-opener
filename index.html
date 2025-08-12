@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dino Egg Hatch Packs & Inventory</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #a3d9ff, #ffffff);
+    margin: 0; padding: 1em;
+    color: #2c3e50;
+    text-align: center;
+  }
+  h1 {
+    margin-bottom: 0.2em;
+  }
+  #navButtons {
+    margin-bottom: 1em;
+  }
+  #navButtons button {
+    margin: 0 0.5em;
+    padding: 0.6em 1.2em;
+    font-size: 1.1em;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px #333;
+    color: white;
+    background-color: #2980b9;
+    transition: background-color 0.3s ease;
+  }
+  #navButtons button.active {
+    background-color: #27ae60;
+  }
+  #packButtons button {
+    margin: 0.5em;
+    padding: 1em 1.5em;
+    font-size: 1.2em;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px #333;
+    color: white;
+    transition: background-color 0.3s ease;
+  }
+  #packButtons button:disabled {
+    background: #999;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  #basicPack { background-color: #27ae60; box-shadow: 0 4px #1e8449;}
+  #rarePack { background-color: #2980b9; box-shadow: 0 4px #1c5980;}
+  #epicPack { background-color: #8e44ad; box-shadow: 0 4px #5e2e82;}
+  #legendaryPack { background-color: #d4af37; box-shadow: 0 4px #9a7f1f; color: #333; }
+
+  #unlockInfo {
+    margin-top: 0.5em;
+    font-size: 1.1em;
+    color: #555;
+    min-height: 1.5em;
+  }
+
+  #result {
+    margin-top: 1.5em;
+    font-size: 1.5em;
+    min-height: 4em;
+  }
+  #stats {
+    margin-top: 0.8em;
+    font-size: 1.2em;
+  }
+  #inventory {
+    margin-top: 1em;
+    text-align: left;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #inventory h2 {
+    text-align: center;
+  }
+  #inventoryList {
+    border: 1px solid #ccc;
+    padding: 1em;
+    border-radius: 10px;
+    background: white;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  #inventoryList ul {
+    padding-left: 1.2em;
+    margin: 0;
+  }
+  #inventoryList li {
+    margin-bottom: 0.4em;
+  }
+
+  @media (max-width: 480px) {
+    #packButtons button {
+      font-size: 1em;
+      padding: 0.8em 1.2em;
+    }
+    #inventory {
+      max-width: 100%;
+      padding: 0 1em;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Dino Egg Hatch Packs!</h1>
+
+<div id="navButtons">
+  <button id="btnHatch" class="active">Hatch Eggs</button>
+  <button id="btnInventory">Inventory</button>
+</div>
+
+<div id="hatchScreen">
+  <p>Open packs to hatch dinosaur eggs. Unlock new packs by opening enough of the previous type.</p>
+
+  <div id="packButtons">
+    <button id="basicPack">Open Basic Pack</button>
+    <button id="rarePack" disabled>Open Rare Pack (Locked)</button>
+    <button id="epicPack" disabled>Open Epic Pack (Locked)</button>
+    <button id="legendaryPack" disabled>Open Legendary Pack (Locked)</button>
+  </div>
+
+  <div id="unlockInfo"></div>
+
+  <div id="result"></div>
+  <div id="stats"></div>
+</div>
+
+<div id="inventoryScreen" style="display:none;">
+  <h2>Your Dino Inventory</h2>
+  <div id="inventoryList"><ul></ul></div>
+</div>
+
+<script>
+  const dinos = [
+    { name: "Triceratops", odds: 3 },
+    { name: "Stegosaurus", odds: 3 },
+    { name: "Parasaurolophus", odds: 3 },
+    { name: "Troodon", odds: 5 },
+    { name: "Velociraptor", odds: 5 },
+    { name: "Allosaurus", odds: 7 },
+    { name: "Megalosaurus", odds: 7 },
+    { name: "Carnotaurus", odds: 10 },
+    { name: "Apatosaurus", odds: 10 },
+    { name: "Brachiosaurus", odds: 15 },
+    { name: "Apatosaurus", odds: 15 },
+    { name: "Triceratops (scar variant)", odds: 20 },
+    { name: "Pachyrhinoceros", odds: 20 },
+    { name: "Caracadontosaurus", odds: 25 },
+    { name: "Acrocanthosaurus", odds: 25 },
+    { name: "Stegosaurus skeleton", odds: 30 },
+    { name: "T rex", odds: 50 },
+    { name: "Rusted Parasaurolophus", odds: 50 },
+    { name: "Golden Pachyrhinoceros", odds: 100 },
+    { name: "Mososaurus", odds: 200 },
+    { name: "Pachycephalosaurus", odds: 20 },
+    { name: "Scarred T rex", odds: 500 },
+    { name: "Spinosaurus", odds: 100 },
+    { name: "Diamond Triceratops", odds: 1000 },
+    { name: "Alpha Velociraptor", odds: 150 },
+    { name: "Nodosaurus", odds: 5 },
+    { name: "Kentrosaurus", odds: 50 },
+    { name: "Diplodocus", odds: 75 },
+    { name: "Gallimimus", odds: 5 }
+  ];
+
+  const packs = {
+    basic: {
+      name: "Basic Pack",
+      multiplier: 1,
+      unlockAfter: 0,
+      opened: 0,
+      minOdds: 1 // all dinos odds >= 1
+    },
+    rare: {
+      name: "Rare Pack",
+      multiplier: 0.6,
+      unlockAfter: 10,
+      opened: 0,
+      minOdds: 7
+    },
+    epic: {
+      name: "Epic Pack",
+      multiplier: 0.3,
+      unlockAfter: 10,
+      opened: 0,
+      minOdds: 15
+    },
+    legendary: {
+      name: "Legendary Pack",
+      multiplier: 0.1,
+      unlockAfter: 10,
+      opened: 0,
+      minOdds: 50
+    }
+  };
+
+  const inventory = {};
+
+  const baseStats = {
+    attack: 10,
+    defense: 10,
+    speed: 10
+  };
+
+  function generateStats(odds, packMultiplier) {
+    const adjustedOdds = odds * packMultiplier;
+    const rarityFactor = 100 / adjustedOdds;
+    return {
+      attack: Math.round(baseStats.attack * rarityFactor),
+      defense: Math.round(baseStats.defense * rarityFactor),
+      speed: Math.round(baseStats.speed * rarityFactor),
+    };
+  }
+
+  function pickDino(pack) {
+    const filteredDinos = dinos.filter(d => d.odds >= pack.minOdds);
+    if(filteredDinos.length === 0) {
+      return null;
+    }
+    const weights = filteredDinos.map(d => 1 / (d.odds * pack.multiplier));
+    const totalWeight = weights.reduce((a,b) => a + b, 0);
+    const rand = Math.random() * totalWeight;
+    let sum = 0;
+    for(let i = 0; i < filteredDinos.length; i++) {
+      sum += weights[i];
+      if(rand <= sum) {
+        return filteredDinos[i];
+      }
+    }
+    return filteredDinos[filteredDinos.length - 1];
+  }
+
+  function updateInventory() {
+    const list = document.querySelector("#inventoryList ul");
+    list.innerHTML = "";
+    const keys = Object.keys(inventory);
+    if(keys.length === 0) {
+      list.innerHTML = "<li>No dinos yet. Hatch some eggs!</li>";
+      return;
+    }
+    const sortedDinos = dinos.slice().sort((a,b) => a.odds - b.odds);
+    for(const dino of sortedDinos) {
+      if(inventory[dino.name]) {
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>${dino.name}</strong> (Rarity: 1 in ${dino.odds}) - Count: ${inventory[dino.name]}`;
+        list.appendChild(li);
+      }
+    }
+  }
+
+  function updateUnlockInfo() {
+    let msg = "";
+    if(packs.basic.opened < packs.rare.unlockAfter) {
+      const left = packs.rare.unlockAfter - packs.basic.opened;
+      msg = `Open ${left} more Basic Pack${left > 1 ? "s" : ""} to unlock Rare Packs.`;
+    } else if(packs.rare.opened < packs.epic.unlockAfter) {
+      const left = packs.epic.unlockAfter - packs.rare.opened;
+      msg = `Open ${left} more Rare Pack${left > 1 ? "s" : ""} to unlock Epic Packs.`;
+    } else if(packs.epic.opened < packs.legendary.unlockAfter) {
+      const left = packs.legendary.unlockAfter - packs.epic.opened;
+      msg = `Open ${left} more Epic Pack${left > 1 ? "s" : ""} to unlock Legendary Packs.`;
+    } else {
+      msg = "All pack types unlocked!";
+    }
+    document.getElementById("unlockInfo").textContent = msg;
+  }
+
+  function checkUnlocks() {
+    let changed = false;
+    if(packs.basic.opened >= packs.rare.unlockAfter && rareBtn.disabled) {
+      rareBtn.disabled = false;
+      rareBtn.textContent = `Open Rare Pack`;
+      changed = true;
+    }
+    if(packs.rare.opened >= packs.epic.unlockAfter && epicBtn.disabled) {
+      epicBtn.disabled = false;
+      epicBtn.textContent = `Open Epic Pack`;
+      changed = true;
+    }
+    if(packs.epic.opened >= packs.legendary.unlockAfter && legendaryBtn.disabled) {
+      legendaryBtn.disabled = false;
+      legendaryBtn.textContent = `Open Legendary Pack`;
+      changed = true;
+    }
+    if(changed) updateUnlockInfo();
+  }
+
+  function openPack(packKey) {
+    const pack = packs[packKey];
+    const dino = pickDino(pack);
+    if(!dino) {
+      resultDiv.textContent = `No dinos available in this pack.`;
+      statsDiv.innerHTML = "";
+      return;
+    }
+    const stats = generateStats(dino.odds, pack.multiplier);
+
+    inventory[dino.name] = (inventory[dino.name] || 0) + 1;
+
+    resultDiv.textContent = `You opened a ${pack.name} and hatched: ${dino.name}! (Odds: 1 in ${dino.odds}) 🥚🦖`;
+    statsDiv.innerHTML = `
+      <strong>Stats:</strong><br>
+      Attack: ${stats.attack}<br>
+      Defense: ${stats.defense}<br>
+      Speed: ${stats.speed}
+    `;
+
+    pack.opened++;
+    updateUnlockInfo();
+    checkUnlocks();
+    updateInventory();
+  }
+
+  const basicBtn = document.getElementById("basicPack");
+  const rareBtn = document.getElementById("rarePack");
+  const epicBtn = document.getElementById("epicPack");
+  const legendaryBtn = document.getElementById("legendaryPack");
+  const resultDiv = document.getElementById("result");
+  const statsDiv = document.getElementById("stats");
+
+  const btnHatch = document.getElementById("btnHatch");
+  const btnInventory = document.getElementById("btnInventory");
+  const hatchScreen = document.getElementById("hatchScreen");
+  const inventoryScreen = document.getElementById("inventoryScreen");
+
+  basicBtn.addEventListener("click", () => openPack("basic"));
+  rareBtn.addEventListener("click", () => openPack("rare"));
+  epicBtn.addEventListener("click", () => openPack("epic"));
+  legendaryBtn.addEventListener("click", () => openPack("legendary"));
+
+  btnHatch.addEventListener("click", () => {
+    btnHatch.classList.add("active");
+    btnInventory.classList.remove("active");
+    hatchScreen.style.display = "";
+    inventoryScreen.style.display = "none";
+  });
+  btnInventory.addEventListener("click", () => {
+    btnInventory.classList.add("active");
+    btnHatch.classList.remove("active");
+    hatchScreen.style.display = "none";
+    inventoryScreen.style.display = "";
+    updateInventory();
+  });
+
+  updateUnlockInfo();
+  updateInventory();
+</script>
+
+</body>
+</html>
